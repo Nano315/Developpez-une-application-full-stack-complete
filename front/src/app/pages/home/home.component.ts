@@ -1,10 +1,11 @@
 import { Component } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
 
 @Component({
   selector: 'app-home',
+  imports: [MatButtonModule],
   templateUrl: './home.component.html',
-  styleUrls: ['./home.component.scss'],
-  standalone: false
+  styleUrl: './home.component.scss',
 })
 export class HomeComponent {
   start() {
