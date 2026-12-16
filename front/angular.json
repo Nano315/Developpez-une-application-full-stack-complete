@@ -75,14 +75,15 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "buildTarget": "mdd-client:build"
+            "buildTarget": "mdd-client:build",
+            "proxyConfig": "proxy.conf.json"
           },
           "configurations": {
             "production": {
               "buildTarget": "mdd-client:build:production"
             },
             "development": {
-              "buildTarget": "mdd-client:build:production"
+              "buildTarget": "mdd-client:build:development"
             }
           },
           "defaultConfiguration": "development"
