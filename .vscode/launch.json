@@ -1,0 +1,28 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API",
+      "type": "java",
+      "request": "launch",
+      "mainClass": "com.openclassrooms.mddapi.MddApiApplication",
+      "projectName": "mdd-api",
+      "cwd": "${workspaceFolder}/back",
+      "vmArgs": "-Dspring.profiles.active=dev"
+    },
+    {
+      "name": "Front",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "front",
+      "url": "http://localhost:4200/",
+      "webRoot": "${workspaceFolder}/front"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "API + front",
+      "configurations": ["API", "Front"]
+    }
+  ]
+}
