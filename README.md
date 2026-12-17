@@ -2,7 +2,7 @@
 
 MDD est un réseau social pour développeurs, réalisé pour ORION. On s'abonne à des thèmes, on lit leurs articles dans un fil d'actualité, on publie les siens et on commente ceux des autres.
 
-Pour l'instant, le dépôt contient l'environnement de travail et la base de données. Les fonctionnalités et les écrans viendront ensuite.
+Pour l'instant, le dépôt contient l'environnement de travail, la base de données et, côté API, l'inscription et la connexion. Les autres fonctionnalités et les écrans viendront ensuite.
 
 - `back/` : l'API REST (Java 21, Spring Boot 3.5, Spring Data JPA, MySQL)
 - `front/` : l'application web (Angular 21, Angular Material, SCSS)
@@ -19,7 +19,7 @@ cd front
 npm install
 ```
 
-Copier ensuite `back/.env.example` en `back/.env`, puis y écrire l'identifiant et le mot de passe de son compte MySQL. Git ignore ce fichier.
+Copier ensuite `back/.env.example` en `back/.env`, puis y écrire l'identifiant et le mot de passe de son compte MySQL. Il faut aussi y mettre une clé d'au moins 32 caractères, qui signe les tokens de connexion : la commande `openssl rand -base64 48`, disponible dans Git Bash, en donne une. Git ignore ce fichier.
 
 ## Lancement
 
@@ -48,6 +48,8 @@ Le message final, « Unable to determine Dialect », veut dire que la connexion 
 - « Access denied » : le compte indiqué dans `back/.env` est faux, ou le fichier n'existe pas ;
 - « Communications link failure » : le serveur MySQL n'est pas démarré.
 
+Si le message cite `MDD_JWT_SECRET`, la clé manque dans `back/.env` ou fait moins de 32 caractères.
+
 ## Base de données
 
 Au premier démarrage, l'API crée la base `mdd` et ses tables à partir des entités JPA, puis ajoute les thèmes (`back/src/main/resources/data.sql`).
@@ -55,6 +57,18 @@ Au premier démarrage, l'API crée la base `mdd` et ses tables à partir des ent
 En développement, elle ajoute aussi trois comptes de test, des articles et des commentaires. Tout est dans `data-dev.sql`, y compris le mot de passe des comptes. L'application lancée avec `java -jar` ne les crée pas.
 
 Redémarrer l'API n'efface rien. Pour repartir de zéro, exécuter `DROP DATABASE mdd;` dans MySQL et relancer l'API.
+
+## Routes de l'API
+
+| Route | Méthode | Corps de la requête | Réponse |
+| --- | --- | --- | --- |
+| `/api/auth/register` | POST | `email`, `username`, `password` | 201 et `{ "token": "..." }` |
+| `/api/auth/login` | POST | `identifier` (e-mail ou nom d'utilisateur), `password` | 200 et `{ "token": "..." }` |
+| `/api/topics` | GET | | 200 et la liste des thèmes |
+
+Toutes les routes, sauf les deux premières, demandent l'en-tête `Authorization: Bearer <token>`. Un token dure 7 jours. S'il manque, s'il est faux ou s'il a expiré, l'API répond 401 sans corps.
+
+Les autres erreurs suivent le format Problem Details (RFC 9457) : 400 si les données sont invalides, 401 si l'identifiant ou le mot de passe est faux, 409 si l'e-mail ou le nom d'utilisateur est déjà pris.
 
 ## Tests
 
