@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -124,6 +125,44 @@ class AuthControllerTests {
 				body("dave@example.com", "dave", "secret-123"),
 				// 41 characters, so the pattern accepts it, but 74 bytes: too long for BCrypt
 				body("dave@example.com", "dave", "Secret-1" + "é".repeat(33)));
+	}
+
+	@Test
+	void shouldLogInWithTheEmailOrTheUsername() throws Exception {
+		register("dave@example.com", "dave", PASSWORD);
+
+		for (String identifier : List.of("dave@example.com", "dave")) {
+			String token = tokenOf(login(identifier, PASSWORD).andExpect(status().isOk()));
+			mockMvc.perform(get("/api/topics").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+					.andExpect(status().isOk());
+		}
+	}
+
+	@Test
+	void shouldGiveTheSameAnswerForAWrongPasswordAndAnUnknownAccount() throws Exception {
+		register("dave@example.com", "dave", PASSWORD);
+
+		for (ResultActions result : List.of(login("dave", "Secret-124"), login("david", PASSWORD))) {
+			result.andExpect(status().isUnauthorized())
+					.andExpect(jsonPath("$.detail").value("Identifiants incorrects."));
+		}
+	}
+
+	@Test
+	void shouldRefuseAPasswordTooLongForBcryptWithoutFailing() throws Exception {
+		register("dave@example.com", "dave", PASSWORD);
+
+		login("dave", PASSWORD + "x".repeat(100)).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void shouldRefuseALoginWithoutIdentifier() throws Exception {
+		login(null, PASSWORD).andExpect(status().isBadRequest());
+	}
+
+	private ResultActions login(String identifier, String password) throws Exception {
+		return postJson("/api/auth/login",
+				"{\"identifier\": %s, \"password\": %s}".formatted(quoted(identifier), quoted(password)));
 	}
 
 	private ResultActions register(String email, String username, String password) throws Exception {

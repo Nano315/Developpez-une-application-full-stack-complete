@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.openclassrooms.mddapi.dto.LoginRequest;
 import com.openclassrooms.mddapi.dto.RegisterRequest;
 import com.openclassrooms.mddapi.model.User;
 import com.openclassrooms.mddapi.repository.UserRepository;
@@ -46,6 +47,16 @@ public class AuthService implements IAuthService {
 		user.setPassword(passwordEncoder.encode(request.password()));
 		// shortcut: two sign-ups with the same e-mail at the same instant end in a 500 (unique index) instead of a 409, fine for the MVP
 		return createToken(userRepository.save(user));
+	}
+
+	@Override
+	public String login(LoginRequest request) {
+		// a username has no "@", so the identifier matches one account at most
+		return userRepository.findByEmailOrUsername(request.identifier(), request.identifier())
+				.filter(user -> passwordEncoder.matches(request.password(), user.getPassword()))
+				.map(this::createToken)
+				// the same message whether the account or the password is wrong
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identifiants incorrects."));
 	}
 
 	private String createToken(User user) {
