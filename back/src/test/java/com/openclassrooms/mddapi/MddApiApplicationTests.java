@@ -1,6 +1,7 @@
 package com.openclassrooms.mddapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -48,7 +49,7 @@ class MddApiApplicationTests {
 
 	@Test
 	void shouldListTheTopicsInsertedAtStartup() throws Exception {
-		mockMvc.perform(get("/api/topics"))
+		mockMvc.perform(get("/api/topics").with(jwt()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(8))
 				.andExpect(jsonPath("$[6].name").value("Bases de données"));
